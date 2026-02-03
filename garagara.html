@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ビンゴ・ガラガラ抽選機</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; background: #fef5e7; margin: 0; padding: 20px; }
+        .container { max-width: 500px; margin: auto; background: white; padding: 20px; border-radius: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); border: 8px solid #ffcc00; }
+        .garagara-machine { position: relative; width: 200px; height: 160px; margin: 20px auto; }
+        .drum { 
+            width: 130px; height: 130px; background: #fff; border: 10px solid #DAA520; 
+            border-radius: 40% 60%; margin: 0 auto; position: relative; z-index: 2;
+        }
+        .drum.spinning { animation: rotate 0.1s linear infinite; }
+        @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        #ball { 
+            width: 50px; height: 50px; border-radius: 50%; background: #ffd700; 
+            line-height: 50px; font-weight: bold; font-size: 20px; position: absolute; 
+            bottom: -20px; left: 50%; margin-left: -25px; opacity: 0; z-index: 1; transition: 0.2s;
+        }
+        .ball-exit { opacity: 1 !important; transform: translateY(20px) !important; }
+        #display { font-size: 100px; font-weight: bold; color: #d32f2f; margin: 10px 0; height: 120px; }
+        #spin-btn { 
+            font-size: 24px; padding: 20px; cursor: pointer; border: none; border-radius: 50px; 
+            width: 90%; font-weight: bold; background: #ff9800; color: white; box-shadow: 0 6px #e68a00;
+        }
+        #spin-btn:active { transform: translateY(3px); box-shadow: 0 2px #e68a00; }
+        #spin-btn:disabled { background: #ccc; box-shadow: none; }
+        .history { text-align: left; margin-top: 20px; border-top: 2px solid #eee; }
+        #history-list { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 10px 0; }
+        #history-list li { width: 35px; height: 35px; background: #fff176; border-radius: 50%; line-height: 35px; text-align: center; font-weight: bold; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1 style="color: #8B4513;">ビンゴ・ガラガラ</h1>
+    <div class="garagara-machine"><div id="drum" class="drum"></div><div id="ball"></div></div>
+    <div id="display">?</div>
+    <button id="spin-btn" onclick="startSpin()">ガラガラを回す！</button>
+    <p style="color: #666;">残り: <span id="remaining">100</span> / 100</p>
+    <div class="history"><strong>履歴:</strong><ul id="history-list"></ul></div>
+</div>
+
+<script>
+    let numbers = Array.from({length: 100}, (_, i) => i + 1);
+    const drum = document.getElementById('drum');
+    const ball = document.getElementById('ball');
+    const display = document.getElementById('display');
+    const spinBtn = document.getElementById('spin-btn');
+    const synth = window.speechSynthesis;
+
+    const sndSpin = new Audio('https://assets.mixkit.co/sfx/preview/mixkit-mechanical-click-1121.mp3');
+    const sndWin = new Audio('https://assets.mixkit.co/sfx/preview/mixkit-correct-answer-reward-952.mp3');
+
+    function startSpin() {
+        if (numbers.length === 0) return;
+        spinBtn.disabled = true;
+        ball.classList.remove('ball-exit');
+        display.innerText = "???";
+        drum.classList.add('spinning');
+        synth.cancel();
+
+        let spinCount = 0;
+        const spinTimer = setInterval(() => {
+            sndSpin.currentTime = 0;
+            sndSpin.play().catch(()=>{});
+            spinCount++;
+            if (spinCount > 10) {
+                clearInterval(spinTimer);
+                finalize();
+            }
+        }, 80);
+    }
+
+    function finalize() {
+        drum.classList.remove('spinning');
+        const randomIndex = Math.floor(Math.random() * numbers.length);
+        const result = numbers.splice(randomIndex, 1)[0];
+        
+        display.innerText = result;
+        ball.innerText = result;
+        ball.classList.add('ball-exit');
+        
+        sndWin.currentTime = 0;
+        sndWin.play().catch(()=>{});
+
+        // 標準的な読み上げ設定（速度・高さを普通に戻しました）
+        const uttr = new SpeechSynthesisUtterance(result + "番");
+        uttr.lang = 'ja-JP';
+        uttr.rate = 1.0;  // 標準的な速度
+        uttr.pitch = 1.0; // 標準的な高さ
+
+        synth.speak(uttr);
+
+        const li = document.createElement('li');
+        li.innerText = result;
+        document.getElementById('history-list').prepend(li);
+        document.getElementById('remaining').innerText = numbers.length;
+        
+        setTimeout(() => { if (numbers.length > 0) spinBtn.disabled = false; }, 600);
+    }
+</script>
+</body>
+</html>
